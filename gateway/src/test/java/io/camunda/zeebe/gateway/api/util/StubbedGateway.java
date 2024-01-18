@@ -7,6 +7,7 @@
  */
 package io.camunda.zeebe.gateway.api.util;
 
+import io.camunda.zeebe.gateway.Endpoint026Manager;
 import io.camunda.zeebe.gateway.EndpointManager;
 import io.camunda.zeebe.gateway.GatewayGrpcService;
 import io.camunda.zeebe.gateway.impl.broker.BrokerClient;
@@ -51,7 +52,8 @@ public final class StubbedGateway {
     submitActorToActivateJobs((Consumer<ActorControl>) activateJobsHandler);
 
     final EndpointManager endpointManager = new EndpointManager(brokerClient, activateJobsHandler);
-    final GatewayGrpcService gatewayGrpcService = new GatewayGrpcService(endpointManager);
+    final Endpoint026Manager endpoint026Manager = new Endpoint026Manager(brokerClient, activateJobsHandler);
+    final GatewayGrpcService gatewayGrpcService = new GatewayGrpcService(endpointManager, endpoint026Manager);
 
     final InProcessServerBuilder serverBuilder =
         InProcessServerBuilder.forName(SERVER_NAME).addService(gatewayGrpcService);

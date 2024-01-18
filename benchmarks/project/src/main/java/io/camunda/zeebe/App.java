@@ -37,7 +37,7 @@ import org.slf4j.LoggerFactory;
 abstract class App implements Runnable {
 
   protected static MonitoringClientInterceptor monitoringInterceptor;
-  private static final Logger LOG = LoggerFactory.getLogger(App.class);
+  protected static final Logger LOG = LoggerFactory.getLogger(App.class);
   private static HTTPServer monitoringServer;
 
   static void createApp(final Function<AppCfg, Runnable> appFactory) {

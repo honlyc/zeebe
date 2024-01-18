@@ -13,14 +13,22 @@ import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.ActivateJobsRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.ActivateJobsResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CancelProcessInstanceRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CancelProcessInstanceResponse;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CancelWorkflowInstanceRequest;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CancelWorkflowInstanceResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CompleteJobRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CompleteJobResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateProcessInstanceRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateProcessInstanceResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateProcessInstanceWithResultRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateProcessInstanceWithResultResponse;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateWorkflowInstanceRequest;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateWorkflowInstanceResponse;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateWorkflowInstanceWithResultRequest;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.CreateWorkflowInstanceWithResultResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.DeployProcessRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.DeployProcessResponse;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.DeployWorkflowRequest;
+import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.DeployWorkflowResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.FailJobRequest;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.FailJobResponse;
 import io.camunda.zeebe.gateway.protocol.GatewayOuterClass.PublishMessageRequest;
@@ -40,8 +48,36 @@ import io.grpc.stub.StreamObserver;
 public class GatewayGrpcService extends GatewayImplBase {
   private final EndpointManager endpointManager;
 
-  public GatewayGrpcService(final EndpointManager endpointManager) {
+  private final GatewayGrpc026Service gatewayGrpc026Service;
+
+  public GatewayGrpcService(final EndpointManager endpointManager, final Endpoint026Manager endpoint026Manager) {
     this.endpointManager = endpointManager;
+    this.gatewayGrpc026Service = new GatewayGrpc026Service(endpoint026Manager);
+  }
+
+  @Override
+  public void createWorkflowInstance(final CreateWorkflowInstanceRequest request,
+      final StreamObserver<CreateWorkflowInstanceResponse> responseObserver) {
+    gatewayGrpc026Service.createWorkflowInstance(request,responseObserver);
+  }
+
+  @Override
+  public void cancelWorkflowInstance(final CancelWorkflowInstanceRequest request,
+      final StreamObserver<CancelWorkflowInstanceResponse> responseObserver) {
+    gatewayGrpc026Service.cancelWorkflowInstance(request, responseObserver);
+  }
+
+  @Override
+  public void createWorkflowInstanceWithResult(
+      final CreateWorkflowInstanceWithResultRequest request,
+      final StreamObserver<CreateWorkflowInstanceWithResultResponse> responseObserver) {
+    gatewayGrpc026Service.createWorkflowInstanceWithResult(request, responseObserver);
+  }
+
+  @Override
+  public void deployWorkflow(final DeployWorkflowRequest request,
+      final StreamObserver<DeployWorkflowResponse> responseObserver) {
+    gatewayGrpc026Service.deployWorkflow(request, responseObserver);
   }
 
   @Override

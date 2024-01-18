@@ -100,6 +100,22 @@ message CreateProcessInstanceRequest {
   string variables = 4;
 }
 
+message CreateWorkflowInstanceRequest {
+  // the unique key identifying the workflow definition (e.g. returned from a workflow
+  // in the DeployWorkflowResponse message)
+  int64 workflowKey = 1;
+  // the BPMN process ID of the workflow definition
+  string bpmnProcessId = 2;
+  // the version of the process; set to -1 to use the latest version
+  int32 version = 3;
+  // JSON document that will instantiate the variables for the root variable scope of the
+  // workflow instance; it must be a JSON object, as variables will be mapped in a
+  // key-value fashion. e.g. { "a": 1, "b": 2 } will create two variables, named "a" and
+  // "b" respectively, with their associated values. [{ "a": 1, "b": 2 }] would not be a
+  // valid argument, as the root of the JSON document is an array and not an object.
+  string variables = 4;
+}
+
 message CreateProcessInstanceResponse {
   // the key of the process definition which was used to create the process instance
   int64 processDefinitionKey = 1;
@@ -111,6 +127,98 @@ message CreateProcessInstanceResponse {
   // the unique identifier of the created process instance; to be used wherever a request
   // needs a process instance key (e.g. CancelProcessInstanceRequest)
   int64 processInstanceKey = 4;
+}
+message CreateWorkflowInstanceResponse {
+  // the key of the workflow definition which was used to create the workflow instance
+  int64 workflowKey = 1;
+  // the BPMN process ID of the workflow definition which was used to create the workflow
+  // instance
+  string bpmnProcessId = 2;
+  // the version of the workflow definition which was used to create the workflow instance
+  int32 version = 3;
+  // the unique identifier of the created workflow instance; to be used wherever a request
+  // needs a workflow instance key (e.g. CancelWorkflowInstanceRequest)
+  int64 workflowInstanceKey = 4;
+}
+
+message CancelWorkflowInstanceRequest {
+  // the workflow instance key (as, for example, obtained from
+  // CreateWorkflowInstanceResponse)
+  int64 workflowInstanceKey = 1;
+}
+
+message CancelWorkflowInstanceResponse {
+}
+
+message CreateWorkflowInstanceWithResultRequest {
+  CreateWorkflowInstanceRequest request = 1;
+  // timeout (in ms). the request will be closed if the workflow is not completed
+  // before the requestTimeout.
+  // if requestTimeout = 0, uses the generic requestTimeout configured in the gateway.
+  int64 requestTimeout = 2;
+  // list of names of variables to be included in `CreateWorkflowInstanceWithResultResponse.variables`
+  // if empty, all visible variables in the root scope will be returned.
+  repeated string fetchVariables = 3;
+}
+
+message DeployWorkflowRequest {
+  // List of workflow resources to deploy
+  repeated WorkflowRequestObject workflows = 1;
+}
+
+message WorkflowRequestObject {
+  enum ResourceType {
+    // FILE type means the gateway will try to detect the resource type
+    // using the file extension of the name field
+    FILE = 0;
+    BPMN = 1; // extension 'bpmn'
+    YAML = 2; // extension 'yaml'
+  }
+
+  // the resource basename, e.g. myProcess.bpmn
+  string name = 1;
+  // the resource type; if set to BPMN or YAML then the file extension
+  // is ignored
+  ResourceType type = 2;
+  // the process definition as a UTF8-encoded string
+  bytes definition = 3;
+}
+
+message DeployWorkflowResponse {
+  // the unique key identifying the deployment
+  int64 key = 1;
+  // a list of deployed workflows
+  repeated WorkflowMetadata workflows = 2;
+}
+
+message WorkflowMetadata {
+  // the bpmn process ID, as parsed during deployment; together with the version forms a
+  // unique identifier for a specific workflow definition
+  string bpmnProcessId = 1;
+  // the assigned process version
+  int32 version = 2;
+  // the assigned key, which acts as a unique identifier for this workflow
+  int64 workflowKey = 3;
+  // the resource name (see: WorkflowRequestObject.name) from which this workflow was
+  // parsed
+  string resourceName = 4;
+}
+
+message CreateWorkflowInstanceWithResultResponse {
+  // the key of the workflow definition which was used to create the workflow instance
+  int64 workflowKey = 1;
+  // the BPMN process ID of the workflow definition which was used to create the workflow
+  // instance
+  string bpmnProcessId = 2;
+  // the version of the workflow definition which was used to create the workflow instance
+  int32 version = 3;
+  // the unique identifier of the created workflow instance; to be used wherever a request
+  // needs a workflow instance key (e.g. CancelWorkflowInstanceRequest)
+  int64 workflowInstanceKey = 4;
+  // JSON document
+  // consists of visible variables in the root scope
+  string variables = 5;
+
 }
 
 message CreateProcessInstanceWithResultRequest {
@@ -338,6 +446,15 @@ service Gateway {
    */
   rpc CancelProcessInstance (CancelProcessInstanceRequest) returns (CancelProcessInstanceResponse) {
   }
+  /*
+  Cancels a running workflow instance
+
+  Errors:
+    NOT_FOUND:
+      - no workflow instance exists with the given key
+ */
+  rpc CancelWorkflowInstance (CancelWorkflowInstanceRequest) returns (CancelWorkflowInstanceResponse) {
+  }
 
   /*
     Completes a job with the given variables, which allows completing the associated service task.
@@ -377,11 +494,18 @@ service Gateway {
    */
   rpc CreateProcessInstance (CreateProcessInstanceRequest) returns (CreateProcessInstanceResponse) {
   }
+  rpc CreateWorkflowInstance (CreateWorkflowInstanceRequest) returns (CreateWorkflowInstanceResponse) {
+  }
 
   /*
     Behaves similarly to `rpc CreateProcessInstance`, except that a successful response is received when the process completes successfully.
   */
   rpc CreateProcessInstanceWithResult (CreateProcessInstanceWithResultRequest) returns (CreateProcessInstanceWithResultResponse) {
+  }
+  /*
+    Behaves similarly to `rpc CreateWorkflowInstance`, except that a successful response is received when the workflow completes successfully.
+  */
+  rpc CreateWorkflowInstanceWithResult (CreateWorkflowInstanceWithResultRequest) returns (CreateWorkflowInstanceWithResultResponse) {
   }
 
   /*
@@ -396,6 +520,8 @@ service Gateway {
           - the process is invalid (e.g. an event-based gateway has an outgoing sequence flow to a task)
    */
   rpc DeployProcess (DeployProcessRequest) returns (DeployProcessResponse) {
+  }
+  rpc DeployWorkflow (DeployWorkflowRequest) returns (DeployWorkflowResponse) {
   }
 
   /*

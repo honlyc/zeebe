@@ -141,7 +141,8 @@ public final class Gateway {
   private Either<Exception, Server> createAndStartServer(
       final ActivateJobsHandler activateJobsHandler) {
     final EndpointManager endpointManager = new EndpointManager(brokerClient, activateJobsHandler);
-    final GatewayGrpcService gatewayGrpcService = new GatewayGrpcService(endpointManager);
+    final Endpoint026Manager endpoint026Manager = new Endpoint026Manager(brokerClient, activateJobsHandler);
+    final GatewayGrpcService gatewayGrpcService = new GatewayGrpcService(endpointManager, endpoint026Manager);
 
     try {
       final var serverBuilder = serverBuilderFactory.apply(gatewayCfg);
