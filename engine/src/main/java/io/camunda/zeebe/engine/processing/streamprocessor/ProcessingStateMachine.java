@@ -131,7 +131,7 @@ public final class ProcessingStateMachine {
   private final TypedEventImpl typedCommand;
   private final StreamProcessorMetrics metrics;
   private final StreamProcessorListener streamProcessorListener;
-
+  private boolean inProcessing;
   // current iteration
   private SideEffectProducer sideEffectProducer;
   private LoggedEvent currentRecord;
@@ -175,6 +175,7 @@ public final class ProcessingStateMachine {
 
   private void skipRecord() {
     notifySkippedListener(currentRecord);
+    inProcessing = false;
     actor.submit(this::readNextRecord);
     metrics.eventSkipped();
   }
@@ -205,7 +206,7 @@ public final class ProcessingStateMachine {
               && lastWrittenPosition <= previousRecord.getPosition();
     }
 
-    if (shouldProcessNext.getAsBoolean() && hasNext && currentProcessor == null) {
+    if (shouldProcessNext.getAsBoolean() && hasNext && !inProcessing) {
       currentRecord = logStreamReader.next();
 
       if (eventFilter.applies(currentRecord)) {
@@ -228,11 +229,12 @@ public final class ProcessingStateMachine {
   }
 
   private void processCommand(final LoggedEvent command) {
+    inProcessing = true;
     metadata.reset();
     command.readMetadata(metadata);
 
     currentProcessor = chooseNextProcessor(command);
-    if (currentProcessor == null) {
+    if (currentProcessor == null ) {
       skipRecord();
       return;
     }
@@ -291,9 +293,11 @@ public final class ProcessingStateMachine {
 
           // default side effect is responses; can be changed by processor
           sideEffectProducer = responseWriter;
-          final boolean isNotOnBlacklist =
-              !zeebeState.getBlackListState().isOnBlacklist(typedRecord);
-          if (isNotOnBlacklist) {
+          boolean isNotOnBlacklist = !zeebeState.getBlackListState().isOnBlacklist(typedRecord);
+
+          LOG.trace(
+              "currentRecord: {}, value: {}, {}", currentProcessor, typedRecord.getValue().toJson(), isNotOnBlacklist);
+          if (isNotOnBlacklist ) {
             currentProcessor.processRecord(
                 position,
                 typedRecord,
@@ -449,6 +453,7 @@ public final class ProcessingStateMachine {
 
           // continue with next record
           currentProcessor = null;
+          inProcessing = false;
           actor.submit(this::readNextRecord);
         });
   }

@@ -162,7 +162,11 @@ public final class DbElementInstanceState implements MutableElementInstanceState
 
   @Override
   public void updateInstance(final long key, final Consumer<ElementInstance> modifier) {
-    final var scopeInstance = getInstance(key);
+    elementInstanceKey.wrapLong(key);
+    final var scopeInstance = elementInstanceColumnFamily.get(elementInstanceKey);
+    if(scopeInstance == null){
+      return;
+    }
     modifier.accept(scopeInstance);
     updateInstance(scopeInstance);
   }

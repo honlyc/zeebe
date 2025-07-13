@@ -217,6 +217,7 @@ public final class DbJobState implements JobState, MutableJobState {
   }
 
   private void createJob(final long key, final JobRecord record, final DirectBuffer type) {
+    LOG.trace("createJob job {}, {}", key,record.toJson());
     resetVariablesAndUpdateJobRecord(key, record);
     updateJobState(State.ACTIVATABLE);
     makeJobActivatable(type, key);

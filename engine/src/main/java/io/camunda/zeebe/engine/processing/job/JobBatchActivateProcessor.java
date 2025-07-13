@@ -30,8 +30,11 @@ import io.camunda.zeebe.protocol.record.value.ErrorType;
 import io.camunda.zeebe.util.ByteValue;
 import io.camunda.zeebe.util.Either;
 import org.agrona.DirectBuffer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class JobBatchActivateProcessor implements TypedRecordProcessor<JobBatchRecord> {
+  private static final Logger LOG = LoggerFactory.getLogger("JobBatchActivateProcessor");
 
   private final StateWriter stateWriter;
   private final TypedRejectionWriter rejectionWriter;
@@ -63,6 +66,7 @@ public final class JobBatchActivateProcessor implements TypedRecordProcessor<Job
       final TypedResponseWriter responseWriter,
       final TypedStreamWriter streamWriter) {
     final JobBatchRecord value = record.getValue();
+    LOG.trace("Activating job batch {}", value.toJson());
     if (isValid(value)) {
       activateJobs(record);
     } else {

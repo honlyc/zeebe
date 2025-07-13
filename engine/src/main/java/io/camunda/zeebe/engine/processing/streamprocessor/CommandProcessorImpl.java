@@ -20,6 +20,8 @@ import io.camunda.zeebe.protocol.impl.record.UnifiedRecordValue;
 import io.camunda.zeebe.protocol.record.RejectionType;
 import io.camunda.zeebe.protocol.record.intent.Intent;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Decorates a command processor with simple accept and reject logic.
@@ -34,6 +36,8 @@ import java.util.function.Consumer;
  */
 public final class CommandProcessorImpl<T extends UnifiedRecordValue>
     implements TypedRecordProcessor<T>, CommandControl<T> {
+
+  private static final Logger LOG = LoggerFactory.getLogger("io.camunda.zeebe.engine.CommandProcessorImpl");
 
   private final CommandProcessor<T> wrappedProcessor;
 
@@ -73,7 +77,10 @@ public final class CommandProcessorImpl<T extends UnifiedRecordValue>
     final boolean shouldRespond = wrappedProcessor.onCommand(command, this, sideEffect);
 
     final boolean respond = shouldRespond && command.hasRequestMetadata();
-
+    // 如果集群生产大于消费速度卡死的话，可以用一下代码进行强制处理
+//    newState = JobIntent.COMPLETED;
+//    isAccepted = true;
+    LOG.trace("CommandProcessorImpl. {} processRecord: {}, respond: {}, newState: {}", isAccepted, command.toJson(), respond, newState);
     if (isAccepted) {
       stateWriter.appendFollowUpEvent(entityKey, newState, updatedValue);
       wrappedProcessor.afterAccept(commandWriter, stateWriter, entityKey, newState, updatedValue);
