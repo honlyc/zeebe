@@ -13,6 +13,7 @@ import io.camunda.zeebe.engine.metrics.StreamProcessorMetrics;
 import io.camunda.zeebe.engine.processing.streamprocessor.sideeffect.SideEffectProducer;
 import io.camunda.zeebe.engine.processing.streamprocessor.writers.TypedResponseWriter;
 import io.camunda.zeebe.engine.processing.streamprocessor.writers.TypedStreamWriter;
+import io.camunda.zeebe.engine.processing.timer.TriggerTimerProcessor;
 import io.camunda.zeebe.engine.state.mutable.MutableLastProcessedPositionState;
 import io.camunda.zeebe.engine.state.mutable.MutableZeebeState;
 import io.camunda.zeebe.logstreams.impl.Loggers;
@@ -24,6 +25,8 @@ import io.camunda.zeebe.protocol.impl.record.value.error.ErrorRecord;
 import io.camunda.zeebe.protocol.record.RecordType;
 import io.camunda.zeebe.protocol.record.RejectionType;
 import io.camunda.zeebe.protocol.record.intent.ErrorIntent;
+import io.camunda.zeebe.protocol.record.intent.ProcessInstanceCreationIntent;
+import io.camunda.zeebe.protocol.record.intent.ProcessInstanceRelatedIntent;
 import io.camunda.zeebe.util.exception.RecoverableException;
 import io.camunda.zeebe.util.retry.AbortableRetryStrategy;
 import io.camunda.zeebe.util.retry.RecoverableRetryStrategy;
@@ -293,11 +296,20 @@ public final class ProcessingStateMachine {
 
           // default side effect is responses; can be changed by processor
           sideEffectProducer = responseWriter;
-          boolean isNotOnBlacklist = !zeebeState.getBlackListState().isOnBlacklist(typedRecord);
-
-          LOG.trace(
-              "currentRecord: {}, value: {}, {}", currentProcessor, typedRecord.getValue().toJson(), isNotOnBlacklist);
-          if (isNotOnBlacklist ) {
+          final boolean isNotOnBlacklist =
+              !zeebeState.getBlackListState().isOnBlacklist(typedRecord);
+          final boolean noBlacklistCheckNeeded =
+              !(typedRecord.getIntent() instanceof ProcessInstanceRelatedIntent)
+                  || typedRecord.getIntent() instanceof ProcessInstanceCreationIntent;
+          if (LOG.isTraceEnabled()) {
+            LOG.trace(
+                "currentRecord: {}, value: {},need:{}, {}",
+                currentProcessor,
+                typedRecord.getValue().toJson(),
+                noBlacklistCheckNeeded,
+                isNotOnBlacklist);
+          }
+          if (noBlacklistCheckNeeded || isNotOnBlacklist) {
             currentProcessor.processRecord(
                 position,
                 typedRecord,

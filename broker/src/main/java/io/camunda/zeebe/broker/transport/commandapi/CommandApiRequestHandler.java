@@ -7,6 +7,7 @@
  */
 package io.camunda.zeebe.broker.transport.commandapi;
 
+
 import io.camunda.zeebe.broker.Loggers;
 import io.camunda.zeebe.broker.transport.ApiRequestHandler;
 import io.camunda.zeebe.broker.transport.ErrorResponseWriter;
@@ -91,11 +92,12 @@ final class CommandApiRequestHandler
     if (!limiter.tryAcquire(partitionId, requestId, intent)) {
       metrics.dropped(partitionId);
       LOG.trace(
-          "Partition-{} receiving too many requests. Current limit {} inflight {}, dropping request {} from gateway",
+          "Partition-{} receiving too many requests. Current limit {} inflight {}, dropping request {} from gateway {}",
           partitionId,
           limiter.getLimit(),
           limiter.getInflightCount(),
-          requestId);
+          requestId,
+          intent.name());
       errorWriter.resourceExhausted();
       return Either.left(errorWriter);
     }

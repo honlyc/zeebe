@@ -66,7 +66,9 @@ public final class JobBatchActivateProcessor implements TypedRecordProcessor<Job
       final TypedResponseWriter responseWriter,
       final TypedStreamWriter streamWriter) {
     final JobBatchRecord value = record.getValue();
-    LOG.trace("Activating job batch {}", value.toJson());
+    if (LOG.isTraceEnabled()) {
+      LOG.trace("Activating job batch {}", value.toJson());
+    }
     if (isValid(value)) {
       activateJobs(record);
     } else {

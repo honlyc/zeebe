@@ -110,9 +110,6 @@ public final class DbTimerInstanceState implements MutableTimerInstanceState {
 
   @Override
   public void remove(final TimerInstance timer) {
-    if (timer == null) {
-      return;
-    }
     elementInstanceKey.wrapLong(timer.getElementInstanceKey());
     timerKey.wrapLong(timer.getKey());
     timerInstanceColumnFamily.delete(elementAndTimerKey);
